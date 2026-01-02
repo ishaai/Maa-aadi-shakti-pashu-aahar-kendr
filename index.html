@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>माँ आदि शक्ति पशु आहार बिलिंग</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f2f2f2;padding:10px}
+#headerInfo{background:#fff;padding:10px;border-radius:8px;margin-bottom:10px;text-align:center}
+h2,h3{margin:2px 0}
+p{margin:2px 0;font-size:14px}
+.product{background:#fff;padding:10px;margin-bottom:8px;border-radius:8px}
+input, .buttons button{margin:3px}
+#bill{background:#fff;padding:10px;border-radius:8px;margin-top:10px}
+#billTable{width:100%;border-collapse:collapse;margin-top:5px}
+#billTable th, #billTable td{border:1px solid #000;padding:6px;text-align:center;font-size:14px}
+#billTable th{background:#ddd}
+.total{font-size:18px;font-weight:bold;text-align:right;margin-top:10px;color:#004400;padding-right:10px}
+.action{display:flex;gap:10px;margin-top:10px}
+.action button{flex:1;padding:10px;border:none;border-radius:8px;color:#fff;cursor:pointer}
+.reset{width:100%;padding:10px;background:red;color:#fff;border:none;border-radius:8px;margin-top:10px;cursor:pointer}
+
+/* Print CSS */
+@media print {
+  body{background:#fff;}
+  .product, .action, .reset, input{display:none;}
+  #bill{border:none;padding:0;}
+  #billTable th, #billTable td{border:1px solid #000;}
+}
+</style>
+</head>
+<body>
+
+<div id="headerInfo">
+  <h2>🐄 माँ आदि शक्ति पशु आहार केंद्र</h2>
+  <p>करेली | 📞 7748907244 / 7247296741</p>
+  <p>Shop Owners: <b>Shivansh Singh Rajput & Ankit Singh Chouhan</b></p>
+  <p id="dateTime"></p>
+</div>
+
+<div id="products"></div>
+
+<div id="bill">
+<h3>🧾 बिल विवरण</h3>
+<table id="billTable">
+  <thead>
+    <tr>
+      <th>Product</th>
+      <th>Quantity</th>
+      <th>Unit</th>
+      <th>Rate (₹)</th>
+      <th>Amount (₹)</th>
+    </tr>
+  </thead>
+  <tbody id="billItems"></tbody>
+</table>
+<div class="total">Total: ₹ <span id="total">0.00</span></div>
+<div style="text-align:center;margin-top:10px">🙏 धन्यवाद, फिर पधारें 🙏</div>
+</div>
+
+<div class="action">
+<button style="background:green" onclick="window.print()">Print / PDF</button>
+<button style="background:#25D366" onclick="shareBill()">WhatsApp</button>
+</div>
+
+<button class="reset" onclick="resetBill()">Reset</button>
+
+<script>
+// 🔹 Live Date & Time
+function updateDateTime(){
+  const now = new Date();
+  const date = now.toLocaleDateString('hi-IN', {day:'2-digit', month:'2-digit', year:'numeric'});
+  const time = now.toLocaleTimeString('hi-IN', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('dateTime').innerText = `Date: ${date} | Time: ${time}`;
+}
+setInterval(updateDateTime, 1000);
+updateDateTime();
+
+// 🔹 Products
+const products = [
+  {name:"नंदनी भोग", bagKg:50, bagPrice:1850, perKg:38, fiveKg:190},
+  {name:"महाराजा भोग", bagKg:48, bagPrice:1850, perKg:38, fiveKg:190},
+  {name:"चना चुनी", bagKg:50, bagPrice:1500, perKg:30, fiveKg:150},
+  {name:"चोकर स्नेह भोग", bagKg:48, bagPrice:1150, perKg:24, fiveKg:120},
+  {name:"मक्का चुनी", bagKg:45, bagPrice:1000, perKg:22, fiveKg:110},
+  {name:"सरसों खल", bagKg:40, bagPrice:1300, perKg:32, fiveKg:160},
+  {name:"पतंजलि गो खाद्यम", bagKg:50, bagPrice:1200, perKg:24, fiveKg:120},
+  {name:"पतंजलि सिल्वर मावा", bagKg:50, bagPrice:1300, perKg:26, fiveKg:130},
+  {name:"पतंजलि सिल्वर राशन", bagKg:50, bagPrice:1300, perKg:26, fiveKg:130},
+  {name:"पतंजलि गोल्ड प्लस चिप्स", bagKg:50, bagPrice:1800, perKg:38, fiveKg:190},
+  {name:"पतंजलि मक्का खल", bagKg:40, bagPrice:1700, perKg:0, fiveKg:0},
+  {name:"पतंजलि पॉपुलर पेलेट्स", bagKg:50, bagPrice:1020, perKg:21, fiveKg:105},
+  {name:"पतंजलि सिल्वर चुनी", bagKg:50, bagPrice:1250, perKg:25, fiveKg:125},
+  {name:"पतंजलि पशु प्रसाधन", bagKg:25, bagPrice:510, perKg:0, fiveKg:0}
+];
+
+let cart = {};
+let total = 0;
+const productsDiv = document.getElementById('products');
+const billItemsDiv = document.getElementById('billItems');
+const totalSpan = document.getElementById('total');
+
+// 🔹 Display products
+products.forEach((p,i)=>{
+ const d = document.createElement('div');
+ d.className = 'product';
+ d.innerHTML=`
+  <div class="name">${p.name}</div>
+  <div class="info">बोरी: ${p.bagKg} KG (₹${p.bagPrice.toFixed(2)}) | 1KG ₹${p.perKg.toFixed(2)} | 5KG ₹${p.fiveKg.toFixed(2)}</div>
+  <div class="buttons">
+    <button onclick="addItem('${p.name}',${p.bagKg},${p.bagPrice}, 'बोरी')">पूरी बोरी</button>
+    <button onclick="addItem('${p.name}',1,${p.perKg}, 'KG')">1 KG</button>
+    <button onclick="addItem('${p.name}',5,${p.fiveKg}, 'KG')">5 KG</button>
+  </div>
+  <input type="number" step="0.5" min="0" placeholder="Custom KG" id="kg${i}">
+  <button onclick="addCustom('${p.name}',${p.perKg},'kg${i}')">Add</button>
+ `;
+ productsDiv.appendChild(d);
+});
+
+// 🔹 Add to cart
+function addItem(name,qty,price,unit){
+ if(!cart[name]) cart[name]={items:[]};
+ cart[name].items.push({qty:qty, unit:unit, amount:price});
+ total += price;
+ renderBill();
+}
+
+function addCustom(name,rate,inputId){
+ const kg=parseFloat(document.getElementById(inputId).value);
+ if(!kg || kg<=0) return alert('KG सही डालें');
+ const price = kg * rate;
+ if(!cart[name]) cart[name]={items:[]};
+ cart[name].items.push({qty:kg, unit:'KG', amount:price});
+ total += price;
+ document.getElementById(inputId).value='';
+ renderBill();
+}
+
+// 🔹 Render bill table
+function renderBill(){
+ billItemsDiv.innerHTML='';
+ for(let k in cart){
+   cart[k].items.forEach(item=>{
+     const rate = (item.amount / item.qty).toFixed(2);
+     billItemsDiv.innerHTML += `<tr>
+       <td>${k}</td>
+       <td>${item.qty}</td>
+       <td>${item.unit}</td>
+       <td>${rate}</td>
+       <td>${item.amount.toFixed(2)}</td>
+     </tr>`;
+   });
+ }
+ totalSpan.innerText = total.toFixed(2);
+}
+
+// 🔹 Reset
+function resetBill(){cart={};total=0;renderBill();}
+
+// 🔹 WhatsApp sharing
+function shareBill(){
+ let text = 'माँ आदि शक्ति पशु आहार केंद्र, करेली\nShop Owners: Shivansh Singh Rajput & Ankit Singh Chouhan\n';
+ for(let k in cart){
+   cart[k].items.forEach(item=>{
+     text += `${k} : ${item.qty} ${item.unit} = ₹${item.amount.toFixed(2)}\n`;
+   });
+ }
+ text += `कुल राशि: ₹${total.toFixed(2)}\nधन्यवाद`;
+ window.open('https://wa.me/?text=' + encodeURIComponent(text));
+}
+</script>
+
+</body>
+</html>
